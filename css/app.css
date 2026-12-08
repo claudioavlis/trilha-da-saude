@@ -535,3 +535,6 @@ body:not(.light) .btn-b,body:not(.light) .btn-p,body:not(.light) .btn-pk{color:#
 .sleep-q-btn[data-q="5"]{background:rgba(25,211,174,.14);color:var(--teal)}
 .gym-type-btn{color:var(--c,var(--teal));background:color-mix(in srgb,var(--c,var(--teal)) 14%,transparent)}
 .gym-type-btn.sel{background:color-mix(in srgb,var(--c,var(--teal)) 26%,transparent)}
+.fit-chk{display:flex;align-items:center;gap:10px;font-size:14.5px;padding:8px 2px;cursor:pointer}
+.fit-chk input{width:20px;height:20px;accent-color:var(--teal)}
+.btn:disabled{opacity:.5;cursor:default}

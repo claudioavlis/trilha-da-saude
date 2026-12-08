@@ -1,7 +1,7 @@
 // Service Worker — Trilha da Saúde
 // Guarda os arquivos do app para abrir mesmo sem internet.
 // Os dados não passam por aqui: o Firestore tem o próprio cache offline.
-const CACHE_NAME = 'trilha-saude-v2';
+const CACHE_NAME = 'trilha-saude-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ const ASSETS = [
   './js/exames.js',
   './js/analises.js',
   './js/reglayout.js',
+  './js/importfit.js',
   './js/auth.js',
   './js/cloud.js'
 ];

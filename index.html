@@ -704,6 +704,12 @@
     <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
     <div class="muted small center" style="margin-top:10px" id="backup-info"></div>
   </div>
+  <div class="st">⌚ Relógio / Google Fit</div>
+  <div class="card">
+    <div class="muted" style="font-size:13.5px;margin-bottom:12px;line-height:1.55">Traga o sono e as atividades do seu relógio (Amazfit/Zepp, Fitbit, Samsung…) que vão para o Google Fit. Em <b>takeout.google.com</b>, exporte só o produto <b>Fit</b> e escolha aqui o arquivo <b>.zip</b> que o Google enviar. O arquivo é lido neste aparelho e não é enviado para nenhum lugar.</div>
+    <button class="btn btn-b" onclick="document.getElementById('fitFile').click()">⌚ Importar do Google Fit</button>
+    <input type="file" id="fitFile" accept=".zip,.json,application/zip,application/json" multiple style="display:none" onchange="importFitFiles(event)">
+  </div>
   <div class="st">💧 Meta de hidratação</div>
   <div class="card">
     <div class="fg"><label>Meta diária (ml)</label><input type="number" inputmode="numeric" id="water-goal-inp" min="1000" max="6000" step="100" value="3000"></div>
@@ -771,6 +777,7 @@
 <script src="js/exames.js"></script>
 <script src="js/analises.js"></script>
 <script src="js/reglayout.js"></script>
+<script src="js/importfit.js"></script>
 <script src="js/auth.js"></script>
 <script type="module" src="js/cloud.js"></script>
 <script>
