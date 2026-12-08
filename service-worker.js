@@ -1,44 +1,65 @@
 // Service Worker — Trilha da Saúde
-// Cache simples para funcionamento offline (app-shell)
-const CACHE_NAME = 'trilha-saude-v1';
+// Guarda os arquivos do app para abrir mesmo sem internet.
+// Os dados não passam por aqui: o Firestore tem o próprio cache offline.
+const CACHE_NAME = 'trilha-saude-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png'
+  './icon-maskable-512.png',
+  './css/app.css',
+  './fonts/inter-latin-wght-normal.woff2',
+  './fonts/inter-latin-ext-wght-normal.woff2',
+  './js/firebase-config.js',
+  './js/vendor/chart-4.4.1.umd.min.js',
+  './js/vendor/firebase-13.4.0.js',
+  './js/core.js',
+  './js/nav.js',
+  './js/cadastro.js',
+  './js/registrar.js',
+  './js/agua.js',
+  './js/sono.js',
+  './js/treino.js',
+  './js/home.js',
+  './js/historico.js',
+  './js/backup.js',
+  './js/exames.js',
+  './js/analises.js',
+  './js/reglayout.js',
+  './js/auth.js',
+  './js/cloud.js'
 ];
 
-// Instala e faz cache dos arquivos essenciais
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
   self.skipWaiting();
 });
 
-// Limpa caches antigos ao ativar
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });
 
-// Estratégia: rede primeiro, cache como fallback (offline)
+// Rede primeiro (para receber atualizações), cache se estiver offline.
+// Só arquivos do próprio site: login e banco de dados (Google) passam direto.
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((response) => {
-        // Atualiza o cache com a resposta mais recente
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
         return response;
       })
-      .catch(() => caches.match(event.request).then((r) => r || caches.match('./index.html')))
+      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
   );
 });
