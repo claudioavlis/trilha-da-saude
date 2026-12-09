@@ -564,3 +564,9 @@ body:not(.light) .btn-b,body:not(.light) .btn-p,body:not(.light) .btn-pk{color:#
 .sec-mgr-t b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sec-mgr-t span{font-size:12px;color:var(--t3)}
 .sec-mgr-it .ic-btn[disabled]{opacity:.35;cursor:default}
+
+/* ── Treinos: editar por atividade ── */
+.gym-day-act{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.gym-day-act .ic-btn{width:34px;height:34px}
+.gym-act-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--b2)}
+.ic-btn.sm{width:32px;height:32px;font-size:13px}
