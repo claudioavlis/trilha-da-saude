@@ -257,7 +257,7 @@ function renderGymTab(){
   const el=document.getElementById('gymList');
   if(!el)return;
   if(!gymLog.length){el.innerHTML='<div class="empty-st"><div class="ic">🏋️</div>Nenhum treino registrado</div>';return;}
-  el.innerHTML=gymLog.slice(0,20).map(g=>{
+  el.innerHTML=[...gymLog].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30).map(g=>{
     const dObj=new Date(g.date+'T12:00:00');
     const diaSemana=dObj.toLocaleDateString('pt-BR',{weekday:'short'});
     return`<div class="gym-day-card">
@@ -266,21 +266,155 @@ function renderGymTab(){
           <div style="font-size:12px;font-weight:700">${diaSemana.toUpperCase()} — ${fmtD(g.date)}</div>
           <div style="font-size:10px;color:var(--t3)">${g.totalMin} min total ${g.peso?'· '+g.peso+' kg':''}</div>
         </div>
-        <button class="del-btn" onclick="delGym('${g.id}')">✕</button>
-      </div>
-      ${g.treinos.map(t=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--b2)">
-        <span style="font-size:16px">${t.icon}</span>
-        <div style="flex:1">
-          <div style="font-size:11px;font-weight:600;color:${t.color}">${t.label}</div>
-          <div style="font-size:10px;color:var(--t3)">${t.modal||''} · ${t.min} min${t.goal?' <span style="color:'+(t.min>=t.goal?'var(--green)':'var(--amber)')+'">(meta '+t.goal+'min · '+Math.round(t.min/t.goal*100)+'%)</span>':''}${t.bpm?' · ❤️ '+t.bpm+' bpm':''}${t.km?' · 📏 '+t.km+' km':''}</div>
+        <div class="gym-day-act">
+          <button class="ic-btn" title="Adicionar atividade neste dia" onclick="openGymActEditor('${g.id}',-1)">＋</button>
+          <button class="ic-btn" title="Editar dia (data, peso, observações)" onclick="openGymDayEditor('${g.id}')">✎</button>
+          <button class="del-btn" title="Excluir o dia inteiro" onclick="delGym('${g.id}')">✕</button>
         </div>
+      </div>
+      ${g.treinos.map((t,i)=>`<div class="gym-act-row">
+        <span style="font-size:16px">${t.icon}</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;font-weight:600;color:${t.color}">${escH(t.label)}</div>
+          <div style="font-size:10px;color:var(--t3)">${escH(t.modal||'')} · ${t.min} min${t.goal?' <span style="color:'+(t.min>=t.goal?'var(--green)':'var(--amber)')+'">(meta '+t.goal+'min · '+Math.round(t.min/t.goal*100)+'%)</span>':''}${t.bpm?' · ❤️ '+t.bpm+' bpm':''}${t.km?' · 📏 '+t.km+' km':''}${t.cal?' · 🔥 '+t.cal+' kcal':''}</div>
+        </div>
+        <button class="ic-btn sm" title="Editar atividade" onclick="openGymActEditor('${g.id}',${i})">✎</button>
+        <button class="ic-btn sm danger" title="Excluir só esta atividade" onclick="delGymAct('${g.id}',${i})">🗑</button>
       </div>`).join('')}
-      ${g.obs?`<div style="font-size:10px;color:var(--t3);margin-top:4px;padding-top:4px;border-top:1px solid var(--b2)">📝 ${g.obs}</div>`:''}
+      ${g.obs?`<div style="font-size:10px;color:var(--t3);margin-top:4px;padding-top:4px;border-top:1px solid var(--b2)">📝 ${escH(g.obs)}</div>`:''}
     </div>`;
   }).join('');
 }
 
-function delGym(id){gymLog=gymLog.filter(g=>g.id!==id);save();renderGymTab();renderHome();toast('🗑 Treino removido');}
+function delGym(id){
+  const g=gymLog.find(x=>x.id===id);if(!g)return;
+  const n=(g.treinos||[]).length;
+  if(!confirm(`Excluir o dia ${fmtD(g.date)} inteiro?\n\n${n} atividade${n===1?'':'s'} ser${n===1?'á':'ão'} apagada${n===1?'':'s'}. Para apagar só uma, use o 🗑 ao lado dela.`))return;
+  gymLog=gymLog.filter(x=>x.id!==id);gymChanged('🗑 Dia removido');
+}
+function gymChanged(msg){save();renderGymTab();renderHome();if(msg)toast(msg);}
+function recalcGymDay(g){g.totalMin=(g.treinos||[]).reduce((a,t)=>a+(+t.min||0),0);}
+
+// ── Editar / excluir uma atividade do dia ──
+const GYM_TIPOS={
+  cardio:    {label:'Cardio',icon:'🔥',color:'var(--pink)',  km:true, sug:['Esteira','Dança','Escada','Bicicleta','Elíptico','Pular corda','Outro']},
+  caminhada: {label:'Caminhada',icon:'🚶',color:'var(--green)',km:true, sug:['Caminhada']},
+  corrida:   {label:'Corrida',icon:'🏃',color:'var(--blue)',  km:true, sug:['Corrida','Esteira']},
+  ciclismo:  {label:'Ciclismo',icon:'🚴',color:'var(--orange)',km:true,sug:['Ciclismo','Bicicleta ergométrica']},
+  natacao:   {label:'Natação',icon:'🏊',color:'var(--teal)',  km:true, sug:['Natação']},
+  musculacao:{label:'Musculação',icon:'💪',color:'var(--purple)',km:false,sug:['Peito e Tríceps','Costas e Bíceps','Pernas','Ombro e Trapézio','Full Body','Superior','Inferior','Abdômen','Outro']},
+  luta:      {label:'Luta',icon:'🥊',color:'var(--red)',     km:false,sug:['Muay Thai','Jiu-Jitsu','Boxe','MMA','Judô','Karatê','Outro']},
+  outros:    {label:'Outros',icon:'⚡',color:'var(--amber)',  km:true, sug:['Pilates','Yoga','Alongamento']}
+};
+function delGymAct(id,i){
+  const g=gymLog.find(x=>x.id===id);if(!g||!g.treinos[i])return;
+  const t=g.treinos[i];
+  if(!confirm(`Excluir "${t.label}${t.modal&&t.modal!==t.label?' — '+t.modal:''}" (${t.min} min) de ${fmtD(g.date)}?\n\nAs outras atividades do dia continuam.`))return;
+  g.treinos.splice(i,1);
+  if(!g.treinos.length){gymLog=gymLog.filter(x=>x.id!==id);gymChanged('🗑 Atividade removida (o dia ficou vazio)');return;}
+  recalcGymDay(g);gymChanged('🗑 Atividade removida');
+}
+let gymEdit=null;
+function openGymActEditor(id,i){
+  const g=gymLog.find(x=>x.id===id);if(!g)return;
+  const isNew=i<0;
+  const t=isNew?{tipo:'musculacao',modal:'',min:'',bpm:'',km:'',cal:'',goal:''}:g.treinos[i];if(!t)return;
+  gymEdit={id,i};
+  const tipo=GYM_TIPOS[t.tipo]?t.tipo:'outros';
+  const v=x=>x==null?'':escH(x);
+  openSheet(`
+    <div class="sh-hd"><div><div class="sh-title">${isNew?'Nova atividade':'Editar atividade'}</div><div class="sh-sub">${isNew?'Adicionar em ':'Treino de '}${fmtD(g.date)}</div></div><button class="sh-x" onclick="closeSheet()">✕</button></div>
+    <div class="fg"><label>Tipo</label><select id="ga-tipo" onchange="gaSync()">${Object.entries(GYM_TIPOS).map(([k,o])=>`<option value="${k}"${k===tipo?' selected':''}>${o.icon} ${o.label}</option>`).join('')}</select></div>
+    <div class="fg"><label id="ga-modal-l">Modalidade / foco</label><input type="text" id="ga-modal" list="ga-sug" value="${v(t.modal)}" placeholder="Escolha ou digite"><datalist id="ga-sug"></datalist></div>
+    <div class="frow">
+      <div class="fg"><label>⏱ Minutos</label><input type="number" inputmode="numeric" id="ga-min" min="0" step="1" value="${v(t.min)}"></div>
+      <div class="fg"><label>❤️ Batimentos (bpm)</label><input type="number" inputmode="numeric" id="ga-bpm" min="30" max="230" step="1" value="${v(t.bpm)}"></div>
+    </div>
+    <div class="frow">
+      <div class="fg" id="ga-km-box"><label>📏 Distância (km)</label><input type="number" inputmode="decimal" id="ga-km" min="0" step="0.01" value="${v(t.km)}"></div>
+      <div class="fg"><label>🔥 Calorias (kcal)</label><input type="number" inputmode="numeric" id="ga-cal" min="0" step="1" value="${v(t.cal||'')}"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>🎯 Meta (min)</label><input type="number" inputmode="numeric" id="ga-goal" min="0" step="1" value="${v(t.goal)}"></div>
+      <div class="fg"><label>📅 Data</label><input type="date" id="ga-date" value="${g.date}"></div>
+    </div>
+    <div class="ce-actions">
+      ${isNew?'':`<button class="btn ce-del" onclick="closeSheet();setTimeout(()=>delGymAct('${id}',${i}),220)">Excluir</button>`}
+      <button class="btn btn-g" onclick="saveGymAct()">${isNew?'Adicionar':'Salvar alterações'}</button>
+    </div>`);
+  gaSync(true);
+}
+function gaSync(first){
+  const k=document.getElementById('ga-tipo').value,o=GYM_TIPOS[k];
+  document.getElementById('ga-sug').innerHTML=o.sug.map(x=>`<option value="${escH(x)}">`).join('');
+  document.getElementById('ga-km-box').style.display=o.km?'':'none';
+  document.getElementById('ga-modal-l').textContent=k==='musculacao'?'Foco muscular':k==='outros'?'Descrição':'Modalidade';
+  const m=document.getElementById('ga-modal');
+  const isSug=Object.values(GYM_TIPOS).some(x=>x.sug.includes(m.value)||x.label===m.value);
+  // ao trocar o tipo, troca a modalidade padrão (texto digitado por você é mantido)
+  if(!first&&(!m.value||isSug))m.value=o.sug.length===1?o.sug[0]:'';
+  if(first&&!m.value&&o.sug.length===1)m.value=o.sug[0];
+}
+function saveGymAct(){
+  if(!gymEdit)return;
+  const g=gymLog.find(x=>x.id===gymEdit.id);if(!g)return;
+  const num=(id,int)=>{const s=document.getElementById(id).value;if(s==='')return null;const n=int?parseInt(s):parseFloat(s);return isFinite(n)?n:null;};
+  const tipo=document.getElementById('ga-tipo').value,o=GYM_TIPOS[tipo];
+  const min=num('ga-min',true);
+  if(!min||min<=0){toast('⚠️ Informe os minutos','#f59e0b');return;}
+  const date=document.getElementById('ga-date').value;
+  if(!date){toast('⚠️ Informe a data','#f59e0b');return;}
+  const modal=document.getElementById('ga-modal').value.trim();
+  const upd={tipo,label:tipo==='outros'?(modal||'Outros'):o.label,modal:modal||o.label,icon:o.icon,color:o.color,
+    min,bpm:num('ga-bpm',true),km:o.km?num('ga-km'):null,cal:num('ga-cal',true)||0,goal:num('ga-goal',true)};
+  const isNew=gymEdit.i<0;
+  let t;
+  if(isNew)t=upd;
+  else{t=Object.assign({},g.treinos[gymEdit.i],upd);g.treinos.splice(gymEdit.i,1);}
+  if(date===g.date){
+    if(isNew)g.treinos.push(t);else g.treinos.splice(gymEdit.i,0,t);
+  }else{
+    let dst=gymLog.find(x=>x.date===date&&x.id!==g.id);
+    if(!dst){dst={id:uid(),date,treinos:[],totalMin:0,peso:null,obs:''};gymLog.push(dst);}
+    dst.treinos.push(t);recalcGymDay(dst);
+    if(!g.treinos.length)gymLog=gymLog.filter(x=>x.id!==g.id);
+  }
+  recalcGymDay(g);
+  gymEdit=null;closeSheet();
+  gymChanged(isNew?'✅ Atividade adicionada':date!==g.date?'✅ Atividade movida para '+fmtD(date):'✅ Atividade atualizada');
+}
+// ── Editar o dia (data, peso, observações) ──
+function openGymDayEditor(id){
+  const g=gymLog.find(x=>x.id===id);if(!g)return;
+  openSheet(`
+    <div class="sh-hd"><div><div class="sh-title">Editar dia de treino</div><div class="sh-sub">${(g.treinos||[]).length} atividade(s) · ${g.totalMin} min</div></div><button class="sh-x" onclick="closeSheet()">✕</button></div>
+    <div class="frow">
+      <div class="fg"><label>📅 Data</label><input type="date" id="gd-date" value="${g.date}"></div>
+      <div class="fg"><label>⚖️ Peso (kg)</label><input type="number" inputmode="decimal" id="gd-peso" step="0.1" value="${g.peso??''}"></div>
+    </div>
+    <div class="fg"><label>📝 Observações</label><textarea id="gd-obs">${escH(g.obs||'')}</textarea></div>
+    <div class="ce-actions"><button class="btn btn-g" onclick="saveGymDay('${id}')">Salvar alterações</button></div>`);
+}
+function saveGymDay(id){
+  const g=gymLog.find(x=>x.id===id);if(!g)return;
+  const date=document.getElementById('gd-date').value;
+  if(!date){toast('⚠️ Informe a data','#f59e0b');return;}
+  const p=parseFloat(document.getElementById('gd-peso').value);
+  g.peso=isFinite(p)?p:null;
+  g.obs=document.getElementById('gd-obs').value.trim();
+  let msg='✅ Dia atualizado';
+  if(date!==g.date){
+    const dst=gymLog.find(x=>x.date===date&&x.id!==g.id);
+    if(dst){
+      if(!confirm(`Já existe treino em ${fmtD(date)}. Juntar as atividades nesse dia?`))return;
+      dst.treinos.push(...g.treinos);recalcGymDay(dst);
+      if(g.peso&&!dst.peso)dst.peso=g.peso;
+      if(g.obs)dst.obs=(dst.obs?dst.obs+' | ':'')+g.obs;
+      gymLog=gymLog.filter(x=>x.id!==g.id);msg='✅ Atividades juntadas em '+fmtD(date);
+    }else g.date=date;
+  }
+  closeSheet();gymChanged(msg);
+}
 function clearAllGym(){if(confirm('Apagar todos os treinos?')){gymLog=[];save();renderGymTab();renderHome();toast('🗑 Treinos apagados');}}
 
 // ── Monta os blocos de cada atividade (mesmos IDs de antes) ──
