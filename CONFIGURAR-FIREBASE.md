@@ -11,7 +11,7 @@ Leva uns 10 minutos e só precisa ser feito uma vez.
 ## 2. Registrar o app da Web e copiar a configuração
 
 1. Na página inicial do projeto, clique no ícone **`</>` (Web)**.
-2. Apelido: `Trilha da Saúde`. O app é publicado no Firebase Hosting em https://trilha-da-saude.web.app (veja a seção no fim deste arquivo).
+2. Apelido: `Trilha da Saúde`. O app é publicado no Firebase Hosting em https://trilhadasaude.web.app (veja a seção no fim deste arquivo).
 3. O console mostra um bloco `const firebaseConfig = { ... }`. Copie os valores para o arquivo
    **`js/firebase-config.js`** deste repositório, substituindo os de exemplo:
 
@@ -77,7 +77,9 @@ python3 -m http.server 8000
 Depois abra `http://localhost:8000/?emu=1`. O app usa os emuladores locais em vez da nuvem.
 
 
-## Endereço do app: Firebase Hosting (trilha-da-saude.web.app)
+## Endereço do app: Firebase Hosting (trilhadasaude.web.app)
+
+O projeto tem dois sites com o mesmo conteúdo: `trilhadasaude` (principal) e `trilha-da-saude` (site padrão do projeto, que não pode ser renomeado). O `firebase.json` publica nos dois.
 
 O app é publicado automaticamente pelo GitHub Actions (`.github/workflows/firebase-hosting.yml`) a cada merge no `main`.
 
@@ -91,4 +93,4 @@ Configuração feita uma única vez:
    Nome: `FIREBASE_SERVICE_ACCOUNT`. Valor: todo o conteúdo do arquivo .json. Depois apague o arquivo do computador.
 5. GitHub → **Actions → Publicar no Firebase Hosting → Run workflow**.
 
-O domínio `trilha-da-saude.web.app` já vem autorizado no login do Firebase.
+O domínio `trilha-da-saude.web.app` já vem autorizado no login. O `trilhadasaude.web.app` foi adicionado em Authentication → Configurações → Domínios autorizados.
