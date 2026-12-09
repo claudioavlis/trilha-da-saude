@@ -704,11 +704,11 @@
     <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
     <div class="muted small center" style="margin-top:10px" id="backup-info"></div>
   </div>
-  <div class="st">⌚ Relógio / Google Fit</div>
+  <div class="st">⌚ Relógio (Zepp / Google Fit)</div>
   <div class="card">
-    <div class="muted" style="font-size:13.5px;margin-bottom:12px;line-height:1.55">Traga o sono e as atividades do seu relógio (Amazfit/Zepp, Fitbit, Samsung…) que vão para o Google Fit. Em <b>takeout.google.com</b>, exporte só o produto <b>Fit</b> e escolha aqui o arquivo <b>.zip</b> que o Google enviar. O arquivo é lido neste aparelho e não é enviado para nenhum lugar.</div>
-    <button class="btn btn-b" onclick="document.getElementById('fitFile').click()">⌚ Importar do Google Fit</button>
-    <input type="file" id="fitFile" accept=".zip,.json,application/zip,application/json" multiple style="display:none" onchange="importFitFiles(event)">
+    <div class="muted" style="font-size:13.5px;margin-bottom:12px;line-height:1.55">Traga sono, treinos e pesagens do relógio. <b>Zepp (Amazfit):</b> Perfil → Configurações → Exportar dados; escolha aqui o <b>.zip</b> recebido e digite a senha que veio junto. <b>Google Fit:</b> em takeout.google.com exporte só o produto <b>Fit</b> e escolha o .zip. O arquivo é lido neste aparelho e não é enviado para nenhum lugar.</div>
+    <button class="btn btn-b" onclick="document.getElementById('fitFile').click()">⌚ Importar do relógio</button>
+    <input type="file" id="fitFile" accept=".zip,.csv,.json,application/zip,text/csv,application/json" multiple style="display:none" onchange="importFitFiles(event)">
   </div>
   <div class="st">💧 Meta de hidratação</div>
   <div class="card">
