@@ -11,7 +11,7 @@ Leva uns 10 minutos e só precisa ser feito uma vez.
 ## 2. Registrar o app da Web e copiar a configuração
 
 1. Na página inicial do projeto, clique no ícone **`</>` (Web)**.
-2. Apelido: `Trilha da Saúde`. **Não** marque o Firebase Hosting (o app continua no GitHub Pages).
+2. Apelido: `Trilha da Saúde`. O app é publicado no Firebase Hosting em https://trilha-da-saude.web.app (veja a seção no fim deste arquivo).
 3. O console mostra um bloco `const firebaseConfig = { ... }`. Copie os valores para o arquivo
    **`js/firebase-config.js`** deste repositório, substituindo os de exemplo:
 
@@ -75,3 +75,20 @@ python3 -m http.server 8000
 ```
 
 Depois abra `http://localhost:8000/?emu=1`. O app usa os emuladores locais em vez da nuvem.
+
+
+## Endereço do app: Firebase Hosting (trilha-da-saude.web.app)
+
+O app é publicado automaticamente pelo GitHub Actions (`.github/workflows/firebase-hosting.yml`) a cada merge no `main`.
+
+Configuração feita uma única vez:
+
+1. Firebase Console → **Hosting** → **Começar** (só avançar as telas; não precisa instalar nada).
+2. Google Cloud Console → projeto **trilha-da-saude** → **IAM e administrador → Contas de serviço → Criar conta de serviço**.
+   Nome: `github-hosting`. Papéis: **Administrador do Firebase Hosting** e **Leitor de chaves de API**.
+3. Na conta criada: **Chaves → Adicionar chave → Criar nova chave → JSON**. Um arquivo .json é baixado.
+4. GitHub → repositório → **Settings → Secrets and variables → Actions → New repository secret**.
+   Nome: `FIREBASE_SERVICE_ACCOUNT`. Valor: todo o conteúdo do arquivo .json. Depois apague o arquivo do computador.
+5. GitHub → **Actions → Publicar no Firebase Hosting → Run workflow**.
+
+O domínio `trilha-da-saude.web.app` já vem autorizado no login do Firebase.
