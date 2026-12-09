@@ -538,3 +538,29 @@ body:not(.light) .btn-b,body:not(.light) .btn-p,body:not(.light) .btn-pk{color:#
 .fit-chk{display:flex;align-items:center;gap:10px;font-size:14.5px;padding:8px 2px;cursor:pointer}
 .fit-chk input{width:20px;height:20px;accent-color:var(--teal)}
 .btn:disabled{opacity:.5;cursor:default}
+
+/* ── ANÁLISES EM BLOCOS ── */
+.an-secs{display:flex;flex-direction:column;gap:12px}
+.an-sec{margin:0}
+.an-sec .reg-body{padding:14px 12px 12px}
+.an-sec .reg-count{margin-left:6px}
+.an-ttl-txt{display:flex;flex-direction:column;min-width:0}
+.an-sub{font-size:12px;color:var(--t3);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-sec .cb-card{background:var(--card2)}
+.an-kpis{margin-bottom:12px}
+.an-kpis .kpi{background:var(--card2)}
+.an-ex-sub{font-size:12px;color:var(--t3);margin:0 2px 10px}
+.an-mk{margin-bottom:12px}
+.an-mk + .mk-obs{margin:-2px 0 12px}
+.an-empty{min-height:80px;padding:14px;text-align:center;line-height:1.5}
+.an-secs.sec-dragging .reg-body{display:none}
+.an-secs.sec-dragging .reg-hd{border-bottom-color:transparent}
+.an-sec.dragging{opacity:.95;transform:scale(1.015);box-shadow:0 18px 44px -14px rgba(0,0,0,.6);border-color:var(--sec);position:relative;z-index:5}
+.an-sec .sec-handle{cursor:grab;touch-action:none}
+.tb-btns{display:flex;gap:6px}
+.sec-mgr{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.sec-mgr-it{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--b2);border-radius:14px;padding:8px 8px 8px 10px}
+.sec-mgr-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.sec-mgr-t b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec-mgr-t span{font-size:12px;color:var(--t3)}
+.sec-mgr-it .ic-btn[disabled]{opacity:.35;cursor:default}

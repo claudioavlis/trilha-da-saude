@@ -275,6 +275,7 @@ function getChartSources(){
   add({id:'dose:tirz',group:G1,label:'Tirzepatida — dose',unit:'mg',color:'#00d4aa',get:()=>seriesFromDoses(d=>d.tipo==='tirz')});
   add({id:'dose:test',group:G1,label:'Testosterona — dose',unit:'mg',color:'#4a9eff',get:()=>seriesFromDoses(d=>d.tipo==='test')});
   add({id:'dose:testml',group:G1,label:'Testosterona — volume',unit:'ml',color:'#a78bfa',get:()=>seriesFromDoses(d=>d.tipo==='test','ml')});
+  add({id:'dose:tirzml',group:G1,label:'Tirzepatida — volume',unit:'ml',color:'#22d3ee',get:()=>seriesFromDoses(d=>d.tipo==='tirz','ml')});
   add({id:'dose:klow',group:G1,label:'Klow — dose',unit:'mg',color:'#34d399',get:()=>seriesFromDoses(d=>d.tipo==='klow')});
   customHormones.forEach(h=>add({id:'dose:custom:'+h.id,group:G1,label:h.nome+' — dose',unit:'mg',color:h.cor||'#a78bfa',get:()=>seriesFromDoses(d=>d.tipo==='custom'&&d.hormoneId===h.id)}));
   add({id:'body:peso',group:G2,label:'Peso',unit:'kg',color:'#00d4aa',grp:'day',get:()=>getDailyBodyData().filter(d=>d.peso!=null).map(d=>({t:d.date,v:+d.peso}))});
@@ -308,22 +309,53 @@ function srcById(id){return getChartSources().find(s=>s.id===id);}
 // ═══════════════════════════════════════════════════
 // DEFINIÇÕES DOS GRÁFICOS (CRUD + ordem)
 // ═══════════════════════════════════════════════════
-const DEFAULT_CHARTS=[
-  {id:'cTirz',title:'Tirzepatida — doses',src:'dose:tirz',type:'area',period:'all',grp:'record'},
-  {id:'cTest',title:'Testosterona — dose e volume',src:'dose:test',src2:'dose:testml',type:'bar',period:'all',grp:'record'},
-  {id:'cKlow',title:'Klow — doses',src:'dose:klow',type:'area',period:'all',grp:'record'},
-  {id:'cIMC',title:'Evolução do IMC',src:'body:imc',type:'line',period:'all',grp:'day'},
-  {id:'cExTesto',title:'Testosterona Total',src:'lab:testoTotal',type:'area',period:'all',grp:'record'},
-  {id:'cExHematocrito',title:'Hematócrito',src:'lab:hematocrito',type:'area',period:'all',grp:'record'},
-  {id:'cExColesterol',title:'Colesterol Total',src:'lab:colTotal',type:'area',period:'all',grp:'record'},
-  {id:'cExEstradiol',title:'Estradiol E2',src:'lab:estradiol',type:'area',period:'all',grp:'record'},
-  {id:'cExProlactina',title:'Prolactina',src:'lab:prolactina',type:'area',period:'all',grp:'record'},
-  {id:'cWater',title:'Água — por dia',src:'rot:water',type:'bar',period:'30',grp:'day'},
-  {id:'cGym',title:'Atividades físicas — minutos por semana',src:'rot:gymMin',type:'bar',period:'180',grp:'week'},
-  {id:'cSleep',title:'Sono — horas por noite',src:'rot:sleep',type:'bar',period:'30',grp:'day'},
-  {id:'cMed',title:'Medicamentos — registros',src:'cat:med',type:'hbar',period:'all'},
-  {id:'cSupl',title:'Suplementos — frequência',src:'cat:supl',type:'donut',period:'all'}
+// Blocos da aba Análises (ordem e recolhidos ficam em chartSecs, sincronizado)
+const CHART_SECS=[
+  {id:'saude', title:'Saúde',                              ic:'❤️', color:'var(--teal)',   sub:'Sono, peso, cintura e água'},
+  {id:'exames',title:'Exames',                             ic:'🧪', color:'var(--blue)',   sub:'Resultados laboratoriais e evolução'},
+  {id:'ativ',  title:'Atividades físicas',                 ic:'🏃', color:'var(--green)',  sub:'Treinos, minutos e modalidades'},
+  {id:'med',   title:'Medicamentos e suplementos',         ic:'💊', color:'var(--amber)',  sub:'Frequência de uso'},
+  {id:'inj',   title:'Injetáveis (Hormônios e Peptídeos)', ic:'💉', color:'var(--purple)', sub:'Doses, volumes e locais de aplicação'},
+  {id:'custom',title:'Customizados',                       ic:'✨', color:'var(--pink)',   sub:'Gráficos criados por você'}
 ];
+const SEC_IDS=CHART_SECS.map(x=>x.id);
+function secForSrc(id){
+  id=String(id||'');
+  if(id.startsWith('dose:')||id==='cat:local')return'inj';
+  if(id.startsWith('lab:'))return'exames';
+  if(id.startsWith('rot:gym')||id==='cat:gymType')return'ativ';
+  if(id==='cat:med'||id==='cat:supl')return'med';
+  return'saude';
+}
+function orderedSecs(){
+  const o=(chartSecs&&chartSecs.order)||[];
+  const pos=id=>{const i=o.indexOf(id);return i<0?100+SEC_IDS.indexOf(id):i;};
+  return[...CHART_SECS].sort((a,b)=>pos(a.id)-pos(b.id));
+}
+function isAnSecCollapsed(id){return!!(chartSecs&&chartSecs.collapsed&&chartSecs.collapsed.includes(id));}
+
+const DEFAULT_CHARTS=[
+  {id:'cPeso',title:'Peso',src:'body:peso',type:'area',period:'180',grp:'day',sec:'saude'},
+  {id:'cCintura',title:'Cintura',src:'body:cintura',type:'area',period:'180',grp:'day',sec:'saude'},
+  {id:'cIMC',title:'Evolução do IMC',src:'body:imc',type:'line',period:'all',grp:'day',sec:'saude'},
+  {id:'cSleep',title:'Sono — horas por noite',src:'rot:sleep',type:'bar',period:'30',grp:'day',sec:'saude'},
+  {id:'cWater',title:'Água — por dia',src:'rot:water',type:'bar',period:'30',grp:'day',sec:'saude'},
+  {id:'cExTesto',title:'Testosterona Total',src:'lab:testoTotal',type:'area',period:'all',grp:'record',sec:'exames'},
+  {id:'cExHematocrito',title:'Hematócrito',src:'lab:hematocrito',type:'area',period:'all',grp:'record',sec:'exames'},
+  {id:'cExColesterol',title:'Colesterol Total',src:'lab:colTotal',type:'area',period:'all',grp:'record',sec:'exames'},
+  {id:'cExEstradiol',title:'Estradiol E2',src:'lab:estradiol',type:'area',period:'all',grp:'record',sec:'exames'},
+  {id:'cExProlactina',title:'Prolactina',src:'lab:prolactina',type:'area',period:'all',grp:'record',sec:'exames'},
+  {id:'cGym',title:'Atividades físicas — minutos por semana',src:'rot:gymMin',type:'bar',period:'180',grp:'week',sec:'ativ'},
+  {id:'cGymTipo',title:'Minutos por modalidade',src:'cat:gymType',type:'hbar',period:'90',sec:'ativ'},
+  {id:'cMed',title:'Medicamentos — registros',src:'cat:med',type:'hbar',period:'all',sec:'med'},
+  {id:'cSupl',title:'Suplementos — frequência',src:'cat:supl',type:'donut',period:'all',sec:'med'},
+  {id:'cTest',title:'Testosterona — dose e volume',src:'dose:test',src2:'dose:testml',type:'bar',period:'all',grp:'record',sec:'inj'},
+  {id:'cTirz',title:'Tirzepatida — doses e volumes',src:'dose:tirz',src2:'dose:tirzml',type:'area',period:'all',grp:'record',sec:'inj'},
+  {id:'cKlow',title:'Klow — doses',src:'dose:klow',type:'area',period:'all',grp:'record',sec:'inj'},
+  {id:'cLocal',title:'Locais de aplicação',src:'cat:local',type:'donut',period:'90',sec:'inj'}
+];
+// gráficos padrão que entraram junto com os blocos (adicionados uma vez a quem já tinha gráficos)
+const NEW_WITH_SECS=['cPeso','cCintura','cGymTipo','cLocal'];
 function buildDefaultCharts(){
   const defs=DEFAULT_CHARTS.map(d=>Object.assign({refMode:'auto',size:'m',color:''},d));
   if(chartOrder&&chartOrder.length){
@@ -332,7 +364,20 @@ function buildDefaultCharts(){
   }
   return defs;
 }
-function initChartDefs(){if(!Array.isArray(chartDefs)||!chartDefs.length)chartDefs=buildDefaultCharts();}
+function initChartDefs(){
+  if(!Array.isArray(chartDefs)||!chartDefs.length){chartDefs=buildDefaultCharts();return;}
+  // migração: gráficos sem bloco ganham um (criados pelo usuário → Customizados)
+  if(chartDefs.some(d=>!d.sec)){
+    chartDefs.forEach(d=>{
+      if(d.sec)return;
+      const o=DEFAULT_CHARTS.find(x=>x.id===d.id);
+      d.sec=String(d.id).startsWith('u_')?'custom':o?o.sec:secForSrc(d.src);
+      if(d.id==='cTirz'&&d.src==='dose:tirz'&&!d.src2){d.src2='dose:tirzml';if(d.title==='Tirzepatida — doses')d.title='Tirzepatida — doses e volumes';}
+    });
+    NEW_WITH_SECS.forEach(id=>{if(!chartDefs.find(x=>x.id===id))chartDefs.push(Object.assign({refMode:'auto',size:'m',color:''},DEFAULT_CHARTS.find(x=>x.id===id)));});
+  }
+  chartDefs.forEach(d=>{if(!SEC_IDS.includes(d.sec))d.sec='custom';});
+}
 initChartDefs();
 function saveChartDefs(){chartOrder=chartDefs.map(d=>d.id);save();}
 
@@ -378,22 +423,36 @@ function defRef(def,src){
 // ═══════════════════════════════════════════════════
 // RENDER DA ABA GRÁFICOS
 // ═══════════════════════════════════════════════════
-function renderCharts(){
-  renderChartKpis();
-  syncPeriodSeg();
-  const cont=document.getElementById('chartsContainer');if(!cont)return;
-  Object.keys(CH).filter(k=>k.startsWith('d_')).forEach(killCh);
-  if(!chartDefs.length){
-    cont.innerHTML=`<div class="card empty-st" style="grid-column:1/-1"><div class="ic">📊</div>Nenhum gráfico. Toque em <b>＋ Novo gráfico</b> ou <b>↺ Padrões</b>.</div>`;
-    return;
-  }
-  cont.innerHTML=chartDefs.map(def=>{
-    const src=srcById(def.src);
-    const title=escH(def.title||(src?src.label:'Gráfico'));
-    return`<div class="chart-block size-${def.size||'m'}" data-chart="${def.id}">
+// Indicadores de cada bloco (os valores são preenchidos por renderChartKpis)
+const SEC_KPIS={
+  saude:[['⚖️ Peso','s-peso','var(--teal)','s-peso-d','sem registro'],['📐 Cintura','s-cintura','var(--blue)','s-cintura-d','sem registro'],
+         ['🔢 IMC','s-imc','var(--amber)','s-imc-label','—'],['💧 Água hoje','s-water','var(--blue)','','ingeridos'],
+         ['😴 Sono hoje','s-sleep','var(--purple)','s-sleep-d','sem registro'],['😴 Sono 7d','s-sleep-avg','var(--purple)','','média h/noite']],
+  ativ:[['🏃 Treinos','s-gym','var(--green)','','nesta semana'],['⏱ Minutos','s-gym-min','var(--green)','','treino na semana']],
+  med:[['💊 Medicamentos','s-med','var(--amber)','','registros em 30 dias'],['🌿 Suplementos','s-supl','var(--purple)','','registros em 30 dias']],
+  inj:[['💉 Tirz média','s-tirz','var(--teal)','','mg/aplicação'],['🧪 Test. média','s-test','var(--blue)','','mg/aplicação']]
+};
+function secKpisHTML(id){
+  const k=SEC_KPIS[id];if(!k)return'';
+  return`<div class="kpi-grid an-kpis">${k.map(([l,vid,c,sid,s])=>`<div class="kpi"><div class="kpi-l">${l}</div><div class="kpi-v" id="${vid}" style="color:${c}">—</div><div class="kpi-s"${sid?` id="${sid}"`:''}>${s}</div></div>`).join('')}</div>`;
+}
+// No bloco Exames: todos os marcadores com resultado (toque abre a evolução)
+function secExamesHTML(){
+  const keys=Object.keys(LAB_REFS).filter(k=>markerPoints(k).length);
+  if(!keys.length)return`<div class="muted small" style="margin:0 2px 12px">Nenhum exame registrado ainda. Cadastre em <b>Exames</b>.</div>`;
+  const dates=[...new Set(keys.flatMap(k=>markerPoints(k).map(p=>p.d)))].sort();
+  const lastObs=[...exames].sort((a,b)=>b.date.localeCompare(a.date)).find(e=>e.obs&&e.obs.trim());
+  return`<div class="an-ex-sub">Último exame ${fmtD(dates[dates.length-1])} · ${dates.length} coleta${dates.length>1?'s':''} · toque num marcador para ver a evolução</div>
+    <div class="mk-grid an-mk">${keys.map(markerTile).join('')}</div>
+    ${lastObs?`<div class="mk-obs"><b>Obs. ${fmtD(lastObs.date)}:</b> ${escH(lastObs.obs.trim())}</div>`:''}`;
+}
+function chartBlockHTML(def){
+  const src=srcById(def.src);
+  const title=escH(def.title||(src?src.label:'Gráfico'));
+  return`<div class="chart-block size-${def.size||'m'}" data-chart="${def.id}">
       <div class="cb-card">
         <div class="cb-hd">
-          <span class="drag-handle" title="Arrastar">⠿</span>
+          <span class="drag-handle" title="Arrastar dentro do bloco">⠿</span>
           <div class="cb-ttl"><div class="cb-title">${title}</div><div class="cb-sub" id="cbs_${def.id}"></div></div>
           <div class="cb-act">
             <button class="ic-btn" title="Editar" onclick="openChartEditor('${def.id}')">✎</button>
@@ -405,9 +464,47 @@ function renderCharts(){
         <div class="cb-ins" id="cbi_${def.id}"></div>
       </div>
     </div>`;
+}
+function renderCharts(){
+  syncPeriodSeg();
+  const cont=document.getElementById('chartsContainer');if(!cont)return;
+  Object.keys(CH).filter(k=>k.startsWith('d_')).forEach(killCh);
+  cont.innerHTML=orderedSecs().map(sec=>{
+    const defs=chartDefs.filter(d=>d.sec===sec.id);
+    const col=isAnSecCollapsed(sec.id);
+    const empty=sec.id==='custom'
+      ?`Os gráficos que você criar em <b>＋ Novo gráfico</b> aparecem aqui.`
+      :`Nenhum gráfico neste bloco. Toque em <b>＋</b> para criar.`;
+    return`<section class="card reg-sec an-sec${col?' collapsed':''}" data-sec="${sec.id}" style="--sec:${sec.color}">
+      <div class="reg-hd">
+        <span class="drag-handle sec-handle" title="Arrastar o bloco">⠿</span>
+        <button class="reg-ttl" onclick="toggleAnSec('${sec.id}')" aria-expanded="${!col}">
+          <span class="reg-ic">${sec.ic}</span>
+          <span class="an-ttl-txt"><span class="reg-name">${escH(sec.title)}</span><span class="an-sub">${escH(sec.sub)}</span></span>
+          <span class="reg-count">${defs.length}</span><span class="reg-chev">⌄</span>
+        </button>
+        <button class="ic-btn" title="Novo gráfico neste bloco" onclick="openChartEditor(null,'${sec.id}')">＋</button>
+      </div>
+      <div class="reg-body">
+        ${secKpisHTML(sec.id)}
+        ${sec.id==='exames'?secExamesHTML():''}
+        ${defs.length?`<div class="charts-grid" data-sec="${sec.id}">${defs.map(chartBlockHTML).join('')}</div>`
+          :`<div class="cb-empty an-empty">${empty}</div>`}
+      </div>
+    </section>`;
   }).join('');
+  renderChartKpis();
   initChartDnD();
-  requestAnimationFrame(()=>chartDefs.forEach(def=>{try{drawChartDef(def);}catch(e){console.warn('chart',def.id,e);}}));
+  initSecDnD();
+  requestAnimationFrame(()=>chartDefs.forEach(def=>{
+    if(isAnSecCollapsed(def.sec))return;   // bloco recolhido não desenha
+    try{drawChartDef(def);}catch(e){console.warn('chart',def.id,e);}
+  }));
+}
+function toggleAnSec(id){
+  const c=chartSecs.collapsed;const i=c.indexOf(id);
+  if(i<0)c.push(id);else c.splice(i,1);
+  save();renderCharts();
 }
 
 function drawChartDef(def){
@@ -785,7 +882,9 @@ function renderChartKpis(){
   const wk=getWeekGym();
   const set=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h;};
   const u=s=>`<small>${s}</small>`;
-  set('s-total',fmtN(doses.length,0));
+  const c30=localISO(new Date(Date.now()-29*DAY_MS));
+  set('s-med',fmtN(doses.filter(d=>d.tipo==='med'&&dKey(d.date)>=c30).length,0));
+  set('s-supl',fmtN(doses.filter(d=>d.tipo==='supl'&&dKey(d.date)>=c30).length,0));
   set('s-tirz',tA.length?fmtN(tA.reduce((s,d)=>s+(+d.dose),0)/tA.length,1)+u('mg'):'—');
   set('s-test',teA.length?fmtN(teA.reduce((s,d)=>s+(+d.dose),0)/teA.length,0)+u('mg'):'—');
   set('s-water',fmtN(getTodayWater(),0)+u('ml'));
@@ -838,13 +937,14 @@ function sourceOptions(sel,includeCat,blank){
   const groups=[...new Set(S.map(s=>s.group))];
   return(blank?`<option value="">— nenhum —</option>`:'')+groups.map(g=>`<optgroup label="${g}">${S.filter(s=>s.group===g).map(s=>`<option value="${s.id}"${s.id===sel?' selected':''}>${escH(s.label)}${s.unit&&s.kind!=='cat'?' ('+s.unit+')':''}</option>`).join('')}</optgroup>`).join('');
 }
-function openChartEditor(id){
+function openChartEditor(id,sec){
   editingChartId=id||null;
-  const d=id?chartDefs.find(x=>x.id===id):{title:'',src:'body:peso',src2:'',type:'area',period:'all',grp:'',refMode:'auto',size:'m',color:''};
+  const d=id?chartDefs.find(x=>x.id===id):{title:'',src:'body:peso',src2:'',type:'area',period:'all',grp:'',refMode:'auto',size:'m',color:'',sec:sec||'custom'};
   if(!d)return;
   openSheet(`
     <div class="sh-hd"><div><div class="sh-title">${id?'Editar gráfico':'Novo gráfico'}</div><div class="sh-sub">Escolha o dado, o formato e o período</div></div><button class="sh-x" onclick="closeSheet()">✕</button></div>
     <div class="fg"><label>Dado</label><select id="ce-src" onchange="ceSync(true)">${sourceOptions(d.src,true)}</select></div>
+    <div class="fg"><label>Bloco</label><select id="ce-sec">${orderedSecs().map(x=>`<option value="${x.id}"${x.id===(d.sec||'custom')?' selected':''}>${x.ic} ${escH(x.title)}</option>`).join('')}</select></div>
     <div class="fg"><label>Título</label><input type="text" id="ce-title" oninput="this.dataset.auto=''" value="${escH(d.title)}" placeholder="Usa o nome do dado se ficar vazio"></div>
     <div class="fg"><label>Formato</label><div class="seg full" id="ce-type"></div></div>
     <div class="frow ce-series">
@@ -914,19 +1014,23 @@ function saveChartEditor(){
     refMin:document.getElementById('ce-rmin').value,
     refMax:document.getElementById('ce-rmax').value,
     color:swOn?swOn.dataset.c:'',
-    size:szOn?szOn.dataset.v:'m'
+    size:szOn?szOn.dataset.v:'m',
+    sec:document.getElementById('ce-sec').value||'custom'
   };
   if(def.src2===def.src)def.src2='';
+  let newId=null;
   if(editingChartId){
     const d=chartDefs.find(x=>x.id===editingChartId);if(d)Object.assign(d,def);
     toast('✅ Gráfico atualizado');
   }else{
-    def.id='u_'+Date.now().toString(36);
+    def.id=newId='u_'+Date.now().toString(36);
     chartDefs.unshift(def);
-    toast('✅ Gráfico criado');
+    toast('✅ Gráfico criado em '+(CHART_SECS.find(x=>x.id===def.sec)||{title:''}).title);
   }
+  // garante o bloco aberto para o gráfico aparecer
+  chartSecs.collapsed=chartSecs.collapsed.filter(x=>x!==def.sec);
   saveChartDefs();closeSheet();renderCharts();
-  if(!editingChartId){const m=document.querySelector('.main');if(m)m.scrollTo({top:0,behavior:'smooth'});}
+  if(newId)setTimeout(()=>{const e=document.querySelector(`[data-chart="${newId}"]`);if(e)e.scrollIntoView({behavior:'smooth',block:'center'});},120);
 }
 function deleteChartFromEditor(){
   const id=editingChartId;closeSheet();setTimeout(()=>deleteChart(id),220);
@@ -939,11 +1043,12 @@ function applyChartOrder(){/* ordem vem de chartDefs */}
 function readOrderFromDom(){
   const cont=document.getElementById('chartsContainer');if(!cont)return;
   const ids=[...cont.querySelectorAll('.chart-block')].map(b=>b.dataset.chart);
-  chartDefs.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+  const pos=id=>{const i=ids.indexOf(id);return i<0?9999:i;};
+  chartDefs.sort((a,b)=>pos(a.id)-pos(b.id));
   saveChartDefs();
 }
 function placeDragged(cont,blk,x,y){
-  const els=[...cont.querySelectorAll('.chart-block')].filter(e=>e!==blk);
+  const els=[...cont.querySelectorAll(':scope > .chart-block')].filter(e=>e!==blk);
   let best=null,bd=Infinity;
   els.forEach(e=>{const r=e.getBoundingClientRect();const d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2));if(d<bd){bd=d;best={e,r};}});
   if(!best)return;
@@ -954,22 +1059,27 @@ function placeDragged(cont,blk,x,y){
   else if(best.e.nextElementSibling!==blk)cont.insertBefore(blk,best.e.nextElementSibling);
 }
 function initChartDnD(){
-  const cont=document.getElementById('chartsContainer');if(!cont)return;
-  if(!cont.dataset.dndInit){
-    cont.dataset.dndInit='1';
-    cont.addEventListener('dragover',e=>{const blk=cont.querySelector('.chart-block.dragging');if(!blk)return;e.preventDefault();placeDragged(cont,blk,e.clientX,e.clientY);});
-  }
-  cont.querySelectorAll('.chart-block').forEach(blk=>{
-    const h=blk.querySelector('.drag-handle');
-    h.addEventListener('mousedown',()=>{blk.draggable=true;});
-    blk.addEventListener('dragstart',e=>{blk.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',blk.dataset.chart);}catch(_){}});
-    blk.addEventListener('dragend',()=>{blk.classList.remove('dragging');blk.draggable=false;readOrderFromDom();});
-    h.addEventListener('touchstart',onChartTouchStart,{passive:false});
+  document.querySelectorAll('#chartsContainer .charts-grid').forEach(grid=>{
+    grid.addEventListener('dragover',e=>{const blk=grid.querySelector(':scope > .chart-block.dragging');if(!blk)return;e.preventDefault();placeDragged(grid,blk,e.clientX,e.clientY);});
+    grid.querySelectorAll(':scope > .chart-block').forEach(blk=>{
+      const h=blk.querySelector('.drag-handle');
+      h.addEventListener('mousedown',()=>{blk.draggable=true;});
+      blk.addEventListener('dragstart',e=>{e.stopPropagation();blk.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',blk.dataset.chart);}catch(_){}});
+      blk.addEventListener('dragend',()=>{blk.classList.remove('dragging');blk.draggable=false;readOrderFromDom();});
+      h.addEventListener('touchstart',onChartTouchStart,{passive:false});
+    });
   });
 }
 let tBlk=null,tScrollTimer=null,tLastY=0;
+function autoScrollMain(){
+  const main=document.querySelector('.main');
+  return setInterval(()=>{
+    if(!main)return;const vh=window.innerHeight;
+    if(tLastY<130)main.scrollTop-=12;else if(tLastY>vh-140)main.scrollTop+=12;
+  },16);
+}
 function onChartTouchStart(e){
-  e.preventDefault();
+  e.preventDefault();e.stopPropagation();
   tBlk=e.currentTarget.closest('.chart-block');if(!tBlk)return;
   tBlk.classList.add('dragging','lifted');
   if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}
@@ -977,16 +1087,12 @@ function onChartTouchStart(e){
   document.addEventListener('touchmove',onChartTouchMove,{passive:false});
   document.addEventListener('touchend',onChartTouchEnd);
   document.addEventListener('touchcancel',onChartTouchEnd);
-  const main=document.querySelector('.main');
-  tScrollTimer=setInterval(()=>{
-    if(!tBlk||!main)return;const vh=window.innerHeight;
-    if(tLastY<130)main.scrollTop-=12;else if(tLastY>vh-140)main.scrollTop+=12;
-  },16);
+  tScrollTimer=autoScrollMain();
 }
 function onChartTouchMove(e){
   if(!tBlk)return;e.preventDefault();
   const t=e.touches[0];tLastY=t.clientY;
-  placeDragged(document.getElementById('chartsContainer'),tBlk,t.clientX,t.clientY);
+  placeDragged(tBlk.parentElement,tBlk,t.clientX,t.clientY);
 }
 function onChartTouchEnd(){
   if(!tBlk)return;
@@ -997,3 +1103,83 @@ function onChartTouchEnd(){
   document.removeEventListener('touchcancel',onChartTouchEnd);
   readOrderFromDom();toast('✅ Ordem salva');
 }
+
+// ═══════════════════════════════════════════════════
+// REORDENAR BLOCOS — arrastar pelo ⠿ do título (mouse e toque)
+// Durante o arraste os blocos ficam recolhidos para caber na tela.
+// ═══════════════════════════════════════════════════
+let sDrag=null;
+function initSecDnD(){
+  document.querySelectorAll('#chartsContainer .sec-handle').forEach(h=>{
+    h.addEventListener('pointerdown',onSecPointerDown);
+  });
+}
+function onSecPointerDown(e){
+  if(e.button!=null&&e.button!==0)return;
+  e.preventDefault();
+  const sec=e.currentTarget.closest('.an-sec');const cont=document.getElementById('chartsContainer');
+  if(!sec||!cont)return;
+  cont.classList.add('sec-dragging');sec.classList.add('dragging');
+  sec.scrollIntoView({block:'nearest'});
+  if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}
+  sDrag={sec,cont};
+  tLastY=e.clientY;tScrollTimer=autoScrollMain();
+  document.addEventListener('pointermove',onSecPointerMove,{passive:false});
+  document.addEventListener('pointerup',onSecPointerUp);
+  document.addEventListener('pointercancel',onSecPointerUp);
+}
+function onSecPointerMove(e){
+  if(!sDrag)return;e.preventDefault();
+  tLastY=e.clientY;
+  const{sec,cont}=sDrag;
+  const others=[...cont.querySelectorAll(':scope > .an-sec')].filter(x=>x!==sec);
+  let target=null;
+  for(const o of others){const r=o.getBoundingClientRect();if(e.clientY<r.top+r.height/2){target=o;break;}}
+  if(target){if(sec.nextElementSibling!==target)cont.insertBefore(sec,target);}
+  else if(cont.lastElementChild!==sec)cont.appendChild(sec);
+}
+function onSecPointerUp(){
+  if(!sDrag)return;
+  const{sec,cont}=sDrag;sDrag=null;
+  clearInterval(tScrollTimer);
+  document.removeEventListener('pointermove',onSecPointerMove);
+  document.removeEventListener('pointerup',onSecPointerUp);
+  document.removeEventListener('pointercancel',onSecPointerUp);
+  const ord=[...cont.querySelectorAll(':scope > .an-sec')].map(x=>x.dataset.sec);
+  const changed=ord.join()!==orderedSecs().map(x=>x.id).join();
+  cont.classList.remove('sec-dragging');sec.classList.remove('dragging');
+  if(changed){chartSecs.order=ord;save();toast('✅ Ordem dos blocos salva');}
+  renderCharts();
+  const id=sec.dataset.sec;
+  setTimeout(()=>{const e=document.querySelector(`.an-sec[data-sec="${id}"]`);if(e)e.scrollIntoView({block:'nearest'});},60);
+}
+
+
+// ── Organizar blocos (lista com ↑ ↓ e recolher)
+function openSecManager(){
+  const secs=orderedSecs();
+  openSheet(`
+    <div class="sh-hd"><div><div class="sh-title">Organizar blocos</div><div class="sh-sub">Mude a ordem ou recolha os blocos da aba Análises</div></div><button class="sh-x" onclick="closeSheet()">✕</button></div>
+    <div class="sec-mgr">${secs.map((x,i)=>{
+      const n=chartDefs.filter(d=>d.sec===x.id).length,col=isAnSecCollapsed(x.id);
+      return`<div class="sec-mgr-it" style="--sec:${x.color}">
+        <span class="reg-ic">${x.ic}</span>
+        <div class="sec-mgr-t"><b>${escH(x.title)}</b><span>${n} gráfico${n===1?'':'s'}${col?' · recolhido':''}</span></div>
+        <button class="ic-btn" title="Subir" ${i===0?'disabled':''} onclick="moveAnSec('${x.id}',-1)">↑</button>
+        <button class="ic-btn" title="Descer" ${i===secs.length-1?'disabled':''} onclick="moveAnSec('${x.id}',1)">↓</button>
+        <button class="ic-btn" title="${col?'Abrir':'Recolher'}" onclick="toggleAnSecMgr('${x.id}')">${col?'▸':'▾'}</button>
+      </div>`;}).join('')}</div>
+    <div class="ce-actions"><button class="btn btn-ghost" onclick="resetAnSecs()">Ordem original</button><button class="btn btn-t" onclick="closeSheet()">Pronto</button></div>
+  `);
+}
+function moveAnSec(id,dir){
+  const ord=orderedSecs().map(x=>x.id),i=ord.indexOf(id),j=i+dir;
+  if(j<0||j>=ord.length)return;
+  [ord[i],ord[j]]=[ord[j],ord[i]];
+  chartSecs.order=ord;save();renderCharts();openSecManager();
+}
+function toggleAnSecMgr(id){
+  const c=chartSecs.collapsed;const i=c.indexOf(id);if(i<0)c.push(id);else c.splice(i,1);
+  save();renderCharts();openSecManager();
+}
+function resetAnSecs(){chartSecs.order=[];chartSecs.collapsed=[];save();renderCharts();openSecManager();toast('↺ Ordem original dos blocos');}

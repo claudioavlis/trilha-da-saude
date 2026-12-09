@@ -395,7 +395,7 @@
 
 <!-- ════ CADASTROS / EXAMES / ANÁLISES ════ -->
 <section class="tab" id="tab-cadastro">
-  <div class="page-hd"><div><div class="page-title">Cadastros e estoques</div><div class="page-sub">Metas, estoques, hormônios, suplementos e medicamentos</div></div></div>
+  <div class="page-hd"><div><div class="page-title">Cadastros e estoques</div><div class="page-sub">Metas (corpo e água), estoques, hormônios, suplementos e medicamentos</div></div></div>
   <div class="st">🎯 Cadastrar Metas Corporais</div>
   <div class="card">
     <div class="info-box tone" style="--c:var(--teal)">ℹ️ Defina metas com período de validade. Elas aparecem nos cards e gráficos da tela inicial.</div>
@@ -418,6 +418,11 @@
   </div>
   <div class="st">🎯 Metas Cadastradas</div>
   <div id="metasList"></div>
+  <div class="st">💧 Meta de hidratação</div>
+  <div class="card">
+    <div class="fg"><label>Meta diária (ml)</label><input type="number" inputmode="numeric" id="water-goal-inp" min="1000" max="6000" step="100" value="3000"></div>
+    <button class="btn btn-b" onclick="setWGoal()">💾 Salvar meta</button>
+  </div>
 
   <div class="divider"></div>
 
@@ -616,24 +621,9 @@
   <div class="page-hd">
     <div>
       <div class="page-title">Análises</div>
-      <div class="page-sub">Resumo, gráficos e leitura automática dos seus dados</div>
+      <div class="page-sub">Blocos por assunto, com gráficos e leitura automática dos seus dados</div>
     </div>
     <button class="btn-sm btn-t" onclick="openChartEditor()">＋ Novo gráfico</button>
-  </div>
-
-  <!-- RESUMO -->
-  <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-l">⚖️ Peso</div><div class="kpi-v" id="s-peso" style="color:var(--teal)">—</div><div class="kpi-s" id="s-peso-d">sem registro</div></div>
-    <div class="kpi"><div class="kpi-l">📐 Cintura</div><div class="kpi-v" id="s-cintura" style="color:var(--blue)">—</div><div class="kpi-s" id="s-cintura-d">sem registro</div></div>
-    <div class="kpi"><div class="kpi-l">🔢 IMC</div><div class="kpi-v" id="s-imc" style="color:var(--amber)">—</div><div class="kpi-s" id="s-imc-label">—</div></div>
-    <div class="kpi"><div class="kpi-l">💉 Tirz média</div><div class="kpi-v" id="s-tirz" style="color:var(--teal)">—</div><div class="kpi-s">mg/aplicação</div></div>
-    <div class="kpi"><div class="kpi-l">🧪 Test. média</div><div class="kpi-v" id="s-test" style="color:var(--blue)">—</div><div class="kpi-s">mg/aplicação</div></div>
-    <div class="kpi"><div class="kpi-l">📝 Registros</div><div class="kpi-v" id="s-total" style="color:var(--t1)">0</div><div class="kpi-s">todos os tipos</div></div>
-    <div class="kpi"><div class="kpi-l">🏃 Treinos</div><div class="kpi-v" id="s-gym" style="color:var(--green)">0</div><div class="kpi-s">nesta semana</div></div>
-    <div class="kpi"><div class="kpi-l">⏱ Minutos</div><div class="kpi-v" id="s-gym-min" style="color:var(--green)">0</div><div class="kpi-s">treino na semana</div></div>
-    <div class="kpi"><div class="kpi-l">💧 Água hoje</div><div class="kpi-v" id="s-water" style="color:var(--blue)">0</div><div class="kpi-s">ingeridos</div></div>
-    <div class="kpi"><div class="kpi-l">😴 Sono hoje</div><div class="kpi-v" id="s-sleep" style="color:var(--purple)">—</div><div class="kpi-s" id="s-sleep-d">sem registro</div></div>
-    <div class="kpi"><div class="kpi-l">😴 Média 7d</div><div class="kpi-v" id="s-sleep-avg" style="color:var(--purple)">—</div><div class="kpi-s">h/noite</div></div>
   </div>
 
   <!-- BARRA DE FERRAMENTAS -->
@@ -647,11 +637,14 @@
       <button data-p="365">1a</button>
       <button data-p="all">Tudo</button>
     </div>
-    <button class="btn-sm btn-ghost" onclick="restoreDefaultCharts()" title="Restaurar gráficos padrão">↺ Padrões</button>
+    <div class="tb-btns">
+      <button class="btn-sm btn-ghost" onclick="openSecManager()" title="Reorganizar os blocos">⚙️ Blocos</button>
+      <button class="btn-sm btn-ghost" onclick="restoreDefaultCharts()" title="Restaurar gráficos padrão">↺ Padrões</button>
+    </div>
   </div>
-  <div class="hint-row">⠿ Arraste pelo ícone para reorganizar · ✎ editar · 🗑 excluir</div>
+  <div class="hint-row">⠿ no título do bloco move o bloco · ⠿ no gráfico move o gráfico dentro do bloco · toque no título para recolher</div>
 
-  <div id="chartsContainer" class="charts-grid"></div>
+  <div id="chartsContainer" class="an-secs"></div>
 </section>
 
 <!-- ════ ATIVIDADES FÍSICAS ════ -->
@@ -689,7 +682,7 @@
 
 <!-- ════ DADOS E BACKUP ════ -->
 <section class="tab" id="tab-backup">
-  <div class="page-hd"><div><div class="page-title">Dados e backup</div><div class="page-sub">Nuvem, cópia de segurança e preferências</div></div></div>
+  <div class="page-hd"><div><div class="page-title">Dados e backup</div><div class="page-sub">Nuvem, cópia de segurança e relógio</div></div></div>
   <div class="st">☁️ Nuvem</div>
   <div class="card">
     <div class="info-box tone" style="--c:var(--blue);margin-bottom:0" id="cloud-info">—</div>
@@ -709,11 +702,6 @@
     <div class="muted" style="font-size:13.5px;margin-bottom:12px;line-height:1.55">Traga sono, treinos e pesagens do relógio. <b>Zepp (Amazfit):</b> Perfil → Configurações → Exportar dados; escolha aqui o <b>.zip</b> recebido e digite a senha que veio junto. <b>Google Fit:</b> em takeout.google.com exporte só o produto <b>Fit</b> e escolha o .zip. O arquivo é lido neste aparelho e não é enviado para nenhum lugar.</div>
     <button class="btn btn-b" onclick="document.getElementById('fitFile').click()">⌚ Importar do relógio</button>
     <input type="file" id="fitFile" accept=".zip,.csv,.json,application/zip,text/csv,application/json" multiple style="display:none" onchange="importFitFiles(event)">
-  </div>
-  <div class="st">💧 Meta de hidratação</div>
-  <div class="card">
-    <div class="fg"><label>Meta diária (ml)</label><input type="number" inputmode="numeric" id="water-goal-inp" min="1000" max="6000" step="100" value="3000"></div>
-    <button class="btn btn-b" onclick="setWGoal()">💾 Salvar meta</button>
   </div>
 </section>
 
