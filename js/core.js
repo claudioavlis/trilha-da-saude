@@ -16,7 +16,7 @@ const DEFAULT_SUPL=[
 ];
 
 let doses,tirzStocks,customHormones,customStocks,testStocks,suplCat,medCat,waterEntries,waterLog,waterGoal,agCfg,
-    gymLog,klowStocks,exames,metasPeso,metasCintura,chartOrder,sleepLog,userProfiles,testTipos,chartDefs,regLayout;
+    gymLog,klowStocks,exames,metasPeso,metasCintura,chartOrder,sleepLog,userProfiles,testTipos,chartDefs,regLayout,chartSecs;
 let editingStock = {tirz:null,test:null,klow:null,custom:null,customH:null};
 let editingExameId = null;
 let editingDoseId = null;
@@ -45,6 +45,7 @@ const STATE=[
   ['tds_profiles',       ()=>userProfiles,   v=>userProfiles=v,   ()=>({})],
   ['tds_test_tipos',     ()=>testTipos,      v=>testTipos=v,      ()=>TEST_TIPOS_PRESET.map((n,i)=>({id:'preset_'+i,nome:n,preset:true}))],
   ['tds_reg_layout',     ()=>regLayout,      v=>regLayout=v,      ()=>({order:[],hidden:[]})],
+  ['tds_chart_secs',     ()=>chartSecs,      v=>chartSecs=v,      ()=>({order:[],collapsed:[]})],
 ];
 const STATE_KEYS=STATE.map(s=>s[0]);
 
@@ -56,6 +57,9 @@ function normalizeState(){
   if(!regLayout||typeof regLayout!=='object')regLayout={order:[],hidden:[]};
   if(!Array.isArray(regLayout.order))regLayout.order=[];
   if(!Array.isArray(regLayout.hidden))regLayout.hidden=[];
+  if(!chartSecs||typeof chartSecs!=='object')chartSecs={order:[],collapsed:[]};
+  if(!Array.isArray(chartSecs.order))chartSecs.order=[];
+  if(!Array.isArray(chartSecs.collapsed))chartSecs.collapsed=[];
   // Água: o formato antigo guardava só o total por dia ({'2026-01-01':1500}).
   // Agora cada ingestão é um registro com data/hora própria.
   if(!Array.isArray(waterEntries)){

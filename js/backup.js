@@ -6,7 +6,7 @@
 const BACKUP_MAP={doses:'tds_doses',tirzStocks:'tds_tirz',testStocks:'tds_test',klowStocks:'tds_klow',suplCat:'tds_supl',medCat:'tds_med',
   waterEntries:'tds_water_entries',waterGoal:'tds_wgoal',agCfg:'tds_ag',gymLog:'tds_gym',userProfiles:'tds_profiles',exames:'tds_exames',
   metasPeso:'tds_metas_peso',metasCintura:'tds_metas_cintura',chartOrder:'tds_chart_order',chartDefs:'tds_chart_defs',customHormones:'tds_customhorm',
-  customStocks:'tds_customstock',sleepLog:'tds_sleep',testTipos:'tds_test_tipos',regLayout:'tds_reg_layout'};
+  customStocks:'tds_customstock',sleepLog:'tds_sleep',testTipos:'tds_test_tipos',regLayout:'tds_reg_layout',chartSecs:'tds_chart_secs'};
 
 function exportBackup(fromLocalStorage){
   const st=fromLocalStorage===true?Object.fromEntries(STATE_KEYS.map(k=>[k,DB.get(k,null)])):snapshotState();
