@@ -94,3 +94,9 @@ Configuração feita uma única vez:
 5. GitHub → **Actions → Publicar no Firebase Hosting → Run workflow**.
 
 O domínio `trilha-da-saude.web.app` já vem autorizado no login. O `trilhadasaude.web.app` foi adicionado em Authentication → Configurações → Domínios autorizados.
+
+
+## KDP Studio Analytics (trilhadasaude.web.app/kdp/)
+
+A pasta `kdp/` é publicada junto, em https://trilhadasaude.web.app/kdp/, e usa o mesmo login e o
+mesmo Firestore (`users/{uid}/kdp/...`). Não precisa configurar nada a mais. Detalhes em `kdp/README.md`.
